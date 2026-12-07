@@ -1,0 +1,33 @@
+# Variant 2 - D-FINE-M + training-only super-resolution branch.
+__include__: ['./detfly_common.yml']
+
+output_dir: ./output/detfly_sr
+
+model: DFINESR
+criterion: DFINECriterionSR
+
+DFINESR:
+  backbone: HGNetv2
+  encoder: HybridEncoder
+  decoder: DFINETransformer
+  use_sr: True
+  sr_in_channels: [384, 1536]   # backbone outputs at stride 8 and stride 32
+  sr_in_idx: [0, 2]
+  sr_mid: 128
+  sr_feat: 64
+  sr_blocks: 8
+
+# Same as DFINECriterion in configs/dfine/include/dfine_hgnetv2.yml, plus the SR term.
+DFINECriterionSR:
+  weight_dict: {loss_vfl: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 1.5}
+  losses: ['vfl', 'boxes', 'local']
+  alpha: 0.75
+  gamma: 2.0
+  reg_max: 32
+  sr_ratio: 7.5      # detection : SR loss = 7.5 : 1 (AutoUAVFormer Table 5)
+  sr_weight: ~       # set a number to use a fixed weight instead of the ratio
+  matcher:
+    type: HungarianMatcher
+    weight_dict: {cost_class: 2, cost_bbox: 5, cost_giou: 2}
+    alpha: 0.25
+    gamma: 2.0

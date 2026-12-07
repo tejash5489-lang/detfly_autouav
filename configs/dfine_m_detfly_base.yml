@@ -1,0 +1,4 @@
+# Variant 1 - baseline: unmodified D-FINE-M (AutoUAVFormer's starting point).
+__include__: ['./detfly_common.yml']
+
+output_dir: ./output/detfly_base

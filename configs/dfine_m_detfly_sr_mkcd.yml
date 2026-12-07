@@ -1,0 +1,25 @@
+# Variant 3 - full model: D-FINE-M + super-resolution branch + MKCD-FPN.
+# This is AutoUAVFormer without its architecture search.
+__include__: ['./dfine_m_detfly_sr.yml']
+
+output_dir: ./output/detfly_sr_mkcd
+
+DFINESR:
+  encoder: HybridEncoderMKCD
+
+HybridEncoderMKCD:
+  in_channels: [384, 768, 1536]
+  feat_strides: [8, 16, 32]
+  hidden_dim: 256
+  use_encoder_idx: [2]
+  num_encoder_layers: 1
+  nhead: 8
+  dim_feedforward: 1024
+  dropout: 0.
+  enc_act: 'gelu'
+  expansion: 1.0
+  depth_mult: 0.67
+  act: 'silu'
+  mkcd_depth: 2            # number of MKCD units (searched in the paper; 2 is our choice)
+  mkcd_kernels: [3, 5, 7]  # paper Table 3: best kernel set
+  mkcd_c2f_blocks: 1

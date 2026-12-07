@@ -1,0 +1,69 @@
+# Shared settings for all three Det-Fly runs: D-FINE-M, same recipe for every variant.
+# Values for the model size and optimizer are copied from D-FINE's
+# configs/dfine/custom/dfine_hgnetv2_m_custom.yml. The schedule is stretched to
+# 200 epochs to match AutoUAVFormer (augmentation stops 12 epochs before the end,
+# as in D-FINE's own "120 + 12" schedule).
+__include__: [
+  './detfly_detection.yml',
+  '../../runtime.yml',
+  '../include/dataloader.yml',
+  '../include/optimizer.yml',
+  '../include/dfine_hgnetv2.yml',
+]
+
+output_dir: ./output/detfly_base
+
+DFINE:
+  backbone: HGNetv2
+
+HGNetv2:
+  name: 'B2'
+  return_idx: [1, 2, 3]       # strides 8, 16, 32 -> channels 384, 768, 1536
+  freeze_at: -1
+  freeze_norm: False
+  use_lab: True
+
+DFINETransformer:
+  num_layers: 4
+  eval_idx: -1
+
+HybridEncoder:
+  in_channels: [384, 768, 1536]
+  hidden_dim: 256
+  depth_mult: 0.67
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^(?=.*backbone)(?!.*norm|bn).*$'
+      lr: 0.000025
+    -
+      params: '^(?=.*backbone)(?=.*norm|bn).*$'
+      lr: 0.000025
+      weight_decay: 0.
+    -
+      params: '^(?=.*(?:encoder|decoder))(?=.*(?:norm|bn|bias)).*$'
+      weight_decay: 0.
+  lr: 0.00025
+  betas: [0.9, 0.999]
+  weight_decay: 0.000125
+
+epochs: 200
+checkpoint_freq: 50
+
+train_dataloader:
+  total_batch_size: 32
+  num_workers: 8
+  dataset:
+    transforms:
+      policy:
+        epoch: 188
+  collate_fn:
+    stop_epoch: 188
+    ema_restart_decay: 0.9999
+    base_size_repeat: 6
+
+val_dataloader:
+  total_batch_size: 32
+  num_workers: 8
